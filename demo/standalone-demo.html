@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wash Oakville — AI Assistant Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1a73e8; --blue-dark: #0d47a1; --bg: #f8f9fa;
+      --text: #202124; --muted: #5f6368; --accent: #fbbc04;
+
+      /* Chat Panel Variables */
+      --ca-bg: #1e1f20; --ca-surface: #2d2e2f; --ca-surface-2: #383a3b;
+      --ca-border: rgba(255,255,255,0.08); --ca-accent: #4f9df7;
+      --ca-accent-glow: rgba(79,157,247,0.25); --ca-text: #e8eaed;
+      --ca-text-muted: #9aa0a6; --ca-user-bubble: #1a4a7a;
+      --ca-panel-width: 400px;
+      --ca-font: 'Google Sans', system-ui, sans-serif;
+      --ca-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    body { font-family: 'Google Sans', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+    /* ── Navbar ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e8eaed;
+      padding: 0 5%; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--blue-dark); }
+    .nav-logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg,#1a73e8,#0d47a1); border-radius:10px; display:flex; align-items:center; justify-content:center; color:white; font-size:18px; }
+    .nav-links { display: flex; gap: 28px; list-style: none; }
+    .nav-links a { text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 500; transition: color 0.15s; }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-cta { background: var(--blue); color: white !important; padding: 9px 22px; border-radius: 24px; font-weight: 600 !important; }
+
+    /* ── Hero ── */
+    .hero { min-height: 88vh; background: linear-gradient(160deg,#0d47a1 0%,#1a73e8 50%,#1565c0 100%); display:flex; align-items:center; justify-content:center; text-align:center; padding:60px 5%; position:relative; overflow:hidden; }
+    .hero-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); color:rgba(255,255,255,0.9); font-size:12px; font-weight:500; padding:6px 14px; border-radius:24px; margin-bottom:24px; }
+    .hero h1 { font-family:'DM Serif Display',serif; font-size:clamp(36px,6vw,68px); color:white; line-height:1.1; margin-bottom:20px; max-width:700px; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { font-size:18px; color:rgba(255,255,255,0.8); max-width:480px; margin:0 auto 36px; }
+    .hero-btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+    .btn-primary { background:white; color:var(--blue-dark); font-family:'Google Sans',sans-serif; font-weight:600; font-size:15px; padding:14px 32px; border-radius:32px; border:none; cursor:pointer; transition:transform 0.15s,box-shadow 0.15s; box-shadow:0 4px 20px rgba(0,0,0,0.2); text-decoration:none; display:inline-block; }
+    .btn-primary:hover { transform:translateY(-2px); }
+    .btn-secondary { background:rgba(255,255,255,0.12); color:white; font-family:'Google Sans',sans-serif; font-weight:600; font-size:15px; padding:14px 32px; border-radius:32px; border:1px solid rgba(255,255,255,0.25); cursor:pointer; transition:background 0.15s; text-decoration:none; display:inline-block; }
+
+    /* ── Stats ── */
+    .stats-bar { background:white; border-bottom:1px solid #e8eaed; padding:22px 5%; display:flex; justify-content:center; gap:clamp(24px,5vw,80px); flex-wrap:wrap; }
+    .stat { text-align:center; }
+    .stat-num { font-size:28px; font-weight:700; color:var(--blue); }
+    .stat-label { font-size:12px; color:var(--muted); margin-top:4px; }
+
+    /* ── Sections ── */
+    section { padding: 80px 5%; }
+    .section-tag { display:inline-block; background:#e8f0fe; color:var(--blue); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; padding:5px 12px; border-radius:12px; margin-bottom:12px; }
+    h2 { font-family:'DM Serif Display',serif; font-size:clamp(28px,4vw,44px); line-height:1.15; margin-bottom:14px; }
+    .section-sub { font-size:16px; color:var(--muted); max-width:540px; margin-bottom:48px; }
+
+    /* ── Packages ── */
+    .packages-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px; max-width:900px; }
+    .package-card { background:white; border:1px solid #e8eaed; border-radius:20px; padding:28px 24px; position:relative; transition:transform 0.2s,box-shadow 0.2s; }
+    .package-card:hover { transform:translateY(-4px); box-shadow:0 12px 40px rgba(0,0,0,0.1); }
+    .package-card.featured { border-color:var(--blue); background:linear-gradient(160deg,#e8f0fe,#fff); }
+    .popular-badge { position:absolute; top:-10px; left:50%; transform:translateX(-50%); background:var(--blue); color:white; font-size:10px; font-weight:600; padding:4px 12px; border-radius:12px; }
+    .pkg-icon { font-size:28px; margin-bottom:14px; }
+    .pkg-name { font-weight:700; font-size:18px; margin-bottom:4px; }
+    .pkg-price { font-size:28px; font-weight:700; color:var(--blue); margin-bottom:16px; }
+    .pkg-price span { font-size:14px; font-weight:400; color:var(--muted); }
+    .pkg-features { list-style:none; display:flex; flex-direction:column; gap:8px; }
+    .pkg-features li { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+    .pkg-features li::before { content:'✓'; color:#34a853; font-weight:700; }
+    .pkg-btn { display:block; width:100%; margin-top:22px; padding:11px; border-radius:20px; border:2px solid var(--blue); background:transparent; color:var(--blue); font-family:'Google Sans',sans-serif; font-weight:600; font-size:14px; cursor:pointer; transition:background 0.15s,color 0.15s; }
+    .pkg-btn:hover,.package-card.featured .pkg-btn { background:var(--blue); color:white; }
+
+    /* ── How It Works ── */
+    .steps-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:32px; max-width:800px; }
+    .step { text-align:center; }
+    .step-num { width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--blue-dark)); color:white; font-size:20px; font-weight:700; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+    .step h3 { font-weight:600; font-size:16px; margin-bottom:8px; }
+    .step p { font-size:14px; color:var(--muted); }
+
+    /* ── Reviews ── */
+    .reviews-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; max-width:900px; }
+    .review-card { background:white; border:1px solid #e8eaed; border-radius:16px; padding:22px; }
+    .stars { color:var(--accent); font-size:14px; margin-bottom:10px; }
+    .review-text { font-size:14px; color:var(--text); line-height:1.6; margin-bottom:14px; }
+    .reviewer { display:flex; align-items:center; gap:10px; }
+    .reviewer-avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#1a73e8,#a66cff); display:flex; align-items:center; justify-content:center; color:white; font-weight:600; font-size:14px; }
+    .reviewer-name { font-weight:600; font-size:13px; }
+    .reviewer-role { font-size:11px; color:var(--muted); }
+
+    /* ── CTA ── */
+    .cta-section { background:linear-gradient(135deg,#0d47a1,#1a73e8); color:white; text-align:center; }
+    .cta-section h2 { color:white; }
+    .cta-section .section-sub { color:rgba(255,255,255,0.7); max-width:400px; margin-left:auto; margin-right:auto; }
+
+    /* ── Footer ── */
+    footer { background:#1e1f20; color:rgba(255,255,255,0.5); text-align:center; padding:32px 5%; font-size:13px; }
+    footer strong { color:white; }
+
+    /* ═══════════════════════════════════════════════════
+       CHAT ASSISTANT PANEL STYLES (scoped with ca-)
+       ═══════════════════════════════════════════════════ */
+
+    .ca-toggle {
+      position:fixed; top:50%; right:0; transform:translateY(-50%);
+      z-index:2147483646; cursor:pointer;
+      background:linear-gradient(135deg,#4f9df7 0%,#a66cff 100%);
+      border:none; width:40px; height:80px;
+      border-radius:12px 0 0 12px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+      box-shadow:-4px 0 20px rgba(79,157,247,0.3);
+      transition:width 0.2s ease, box-shadow 0.2s ease;
+      outline:none; overflow:hidden;
+    }
+    .ca-toggle:hover { width:46px; box-shadow:-6px 0 28px rgba(79,157,247,0.45); }
+    .ca-toggle-label { color:rgba(255,255,255,0.85); font-size:9px; font-weight:600; writing-mode:vertical-rl; text-orientation:mixed; transform:rotate(180deg); letter-spacing:0.05em; text-transform:uppercase; font-family:var(--ca-font); }
+    .ca-badge { position:absolute; top:8px; right:8px; width:8px; height:8px; border-radius:50%; background:#ff4d4d; border:1px solid rgba(255,255,255,0.3); }
+
+    .ca-panel-wrapper {
+      position:fixed; top:0; right:0; height:100dvh;
+      width:var(--ca-panel-width); z-index:2147483647;
+      font-family:var(--ca-font);
+    }
+    .ca-panel-wrapper * { box-sizing:border-box; font-family:var(--ca-font); }
+
+    .ca-panel-enter { animation: ca-slide-in 0.35s cubic-bezier(0.4,0,0.2,1) forwards; }
+    .ca-panel-exit  { animation: ca-slide-out 0.28s cubic-bezier(0.4,0,0.2,1) forwards; }
+
+    @keyframes ca-slide-in { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+    @keyframes ca-slide-out { from { transform:translateX(0); opacity:1; } to { transform:translateX(100%); opacity:0; } }
+
+    .ca-panel { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--ca-bg); box-shadow:var(--ca-shadow); border-left:1px solid var(--ca-border); overflow:hidden; }
+
+    .ca-header { display:flex; align-items:center; justify-content:space-between; padding:18px 20px 16px; border-bottom:1px solid var(--ca-border); flex-shrink:0; }
+    .ca-header-left { display:flex; align-items:center; gap:10px; }
+    .ca-logo { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#4f9df7 0%,#a66cff 100%); display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 2px 8px var(--ca-accent-glow); font-size:16px; }
+    .ca-title { color:var(--ca-text); font-size:16px; font-weight:600; letter-spacing:-0.01em; }
+    .ca-subtitle { color:var(--ca-text-muted); font-size:11px; }
+    .ca-header-actions { display:flex; gap:4px; }
+    .ca-icon-btn { width:34px; height:34px; border-radius:50%; background:transparent; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ca-text-muted); transition:background 0.15s,color 0.15s; font-size:16px; outline:none; }
+    .ca-icon-btn:hover { background:var(--ca-surface); color:var(--ca-text); }
+
+    .ca-messages { flex:1; overflow-y:auto; padding:20px 16px; display:flex; flex-direction:column; gap:6px; scroll-behavior:smooth; }
+    .ca-messages::-webkit-scrollbar { width:4px; }
+    .ca-messages::-webkit-scrollbar-thumb { background:var(--ca-surface-2); border-radius:2px; }
+
+    .ca-message-row { display:flex; align-items:flex-end; gap:8px; animation:ca-msg-in 0.25s ease forwards; opacity:0; }
+    .ca-message-row.ca-user { flex-direction:row-reverse; }
+    @keyframes ca-msg-in { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+
+    .ca-avatar { width:28px; height:28px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+    .ca-avatar-bot { background:linear-gradient(135deg,#4f9df7,#a66cff); color:#fff; }
+    .ca-avatar-user { background:var(--ca-user-bubble); color:var(--ca-accent); }
+
+    .ca-bubble-wrap { max-width:80%; display:flex; flex-direction:column; gap:4px; }
+    .ca-user .ca-bubble-wrap { align-items:flex-end; }
+    .ca-bubble { padding:10px 14px; border-radius:18px; font-size:14px; line-height:1.55; color:var(--ca-text); word-break:break-word; }
+    .ca-bubble-bot { background:var(--ca-surface); border-bottom-left-radius:4px; }
+    .ca-bubble-user { background:var(--ca-user-bubble); border-bottom-right-radius:4px; color:#cce3ff; }
+    .ca-bubble p { margin:0 0 6px; }
+    .ca-bubble p:last-child { margin-bottom:0; }
+    .ca-bubble strong { color:#fff; font-weight:600; }
+    .ca-bubble ul,.ca-bubble ol { margin:6px 0; padding-left:18px; }
+    .ca-bubble li { margin-bottom:3px; }
+    .ca-bubble code { font-family:monospace; background:rgba(255,255,255,0.08); padding:1px 5px; border-radius:4px; font-size:13px; }
+
+    .ca-bubble-meta { display:flex; align-items:center; gap:6px; padding:0 4px; opacity:0; transition:opacity 0.15s; }
+    .ca-message-row:hover .ca-bubble-meta { opacity:1; }
+    .ca-time { font-size:10px; color:var(--ca-text-muted); }
+    .ca-copy-btn { background:none; border:none; cursor:pointer; color:var(--ca-text-muted); padding:2px; border-radius:4px; font-size:12px; transition:color 0.15s; }
+    .ca-copy-btn:hover { color:var(--ca-accent); }
+
+    .ca-typing-row { display:flex; align-items:flex-end; gap:8px; animation:ca-msg-in 0.2s ease forwards; opacity:0; }
+    .ca-typing-bubble { background:var(--ca-surface); border-radius:18px; border-bottom-left-radius:4px; padding:12px 16px; display:flex; align-items:center; gap:4px; }
+    .ca-dot { width:6px; height:6px; border-radius:50%; background:var(--ca-text-muted); animation:ca-dot-bounce 1.3s ease infinite; }
+    .ca-dot:nth-child(2) { animation-delay:0.15s; }
+    .ca-dot:nth-child(3) { animation-delay:0.3s; }
+    @keyframes ca-dot-bounce { 0%,60%,100%{transform:translateY(0);opacity:0.4;} 30%{transform:translateY(-5px);opacity:1;} }
+
+    .ca-input-area { padding:12px 16px 16px; border-top:1px solid var(--ca-border); background:var(--ca-bg); flex-shrink:0; }
+    .ca-input-wrap { display:flex; align-items:flex-end; gap:8px; background:var(--ca-surface); border:1px solid var(--ca-border); border-radius:24px; padding:8px 8px 8px 16px; transition:border-color 0.2s,box-shadow 0.2s; }
+    .ca-input-wrap:focus-within { border-color:rgba(79,157,247,0.4); box-shadow:0 0 0 3px rgba(79,157,247,0.08); }
+    .ca-textarea { flex:1; background:transparent; border:none; outline:none; color:var(--ca-text); font-family:var(--ca-font); font-size:14px; line-height:1.5; resize:none; min-height:22px; max-height:120px; padding:0; overflow-y:auto; }
+    .ca-textarea::placeholder { color:var(--ca-text-muted); }
+    .ca-send-btn { width:36px; height:36px; border-radius:50%; background:var(--ca-accent); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0; font-size:16px; transition:background 0.15s,transform 0.1s,opacity 0.15s; outline:none; }
+    .ca-send-btn:hover:not(:disabled) { background:#6aadff; transform:scale(1.06); }
+    .ca-send-btn:disabled { background:var(--ca-surface-2); cursor:not-allowed; opacity:0.5; }
+    .ca-input-hint { text-align:center; font-size:11px; color:var(--ca-text-muted); margin-top:8px; }
+
+    .ca-error { margin:0 16px 8px; padding:10px 14px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); border-radius:10px; color:#fca5a5; font-size:13px; display:flex; align-items:center; gap:8px; }
+
+    .ai-hint { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:rgba(30,31,32,0.95); border:1px solid rgba(79,157,247,0.3); color:white; padding:12px 22px; border-radius:32px; font-size:13px; display:flex; align-items:center; gap:10px; box-shadow:0 8px 32px rgba(0,0,0,0.4); z-index:999; animation:hint-in 0.4s ease 1.5s both; white-space:nowrap; }
+    @keyframes hint-in { from{opacity:0;transform:translateX(-50%) translateY(16px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
+    .ai-hint-dot { width:8px; height:8px; border-radius:50%; background:#4f9df7; animation:pulse 2s ease infinite; flex-shrink:0; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(0.8);} }
+    .ai-hint-close { background:none; border:none; color:rgba(255,255,255,0.5); cursor:pointer; padding:0 0 0 6px; font-size:18px; line-height:1; }
+
+    @media (max-width:480px) {
+      :root { --ca-panel-width:100vw; }
+      .ca-panel { border-left:none; }
+      .ca-toggle { top:auto; bottom:24px; right:0; height:52px; width:52px; border-radius:12px 0 0 12px; transform:none; }
+      .ca-toggle-label { display:none; }
+      .nav-links { display:none; }
+      .ai-hint { font-size:12px; white-space:normal; text-align:center; max-width:80vw; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navigation ── -->
+  <nav>
+    <div class="nav-logo">
+      <div class="nav-logo-icon">💧</div>
+      Wash Oakville
+    </div>
+    <ul class="nav-links">
+      <li><a href="#">Services</a></li>
+      <li><a href="#">Membership</a></li>
+      <li><a href="#">Locations</a></li>
+      <li><a href="#">About</a></li>
+      <li><a href="#" class="nav-cta">Book Now</a></li>
+    </ul>
+  </nav>
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <div>
+      <div class="hero-badge">⭐ Rated #1 in Oakville · 4.9/5 from 2,400+ reviews</div>
+      <h1>Your Car Deserves the <span>Best Wash</span> in Town</h1>
+      <p>Professional car wash & detailing services. Eco-friendly products, fast service, outstanding results.</p>
+      <div class="hero-btns">
+        <a href="#" class="btn-primary">Book Your Wash</a>
+        <a href="#" class="btn-secondary">View Packages →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Stats ── -->
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num">12K+</div><div class="stat-label">Cars Washed Monthly</div></div>
+    <div class="stat"><div class="stat-num">4.9★</div><div class="stat-label">Average Rating</div></div>
+    <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Eco-Friendly</div></div>
+    <div class="stat"><div class="stat-num">8+</div><div class="stat-label">Years Serving Oakville</div></div>
+  </div>
+
+  <!-- ── Packages ── -->
+  <section style="background:#f8f9fa;">
+    <div class="section-tag">Our Services</div>
+    <h2>Choose Your Package</h2>
+    <p class="section-sub">From a quick express wash to a complete detail — we have something for every car and budget.</p>
+    <div class="packages-grid">
+      <div class="package-card">
+        <div class="pkg-icon">⚡</div>
+        <div class="pkg-name">Express Wash</div>
+        <div class="pkg-price">$19 <span>/ visit</span></div>
+        <ul class="pkg-features"><li>Exterior foam wash</li><li>High-pressure rinse</li><li>Hand dry</li><li>Window spray</li></ul>
+        <button class="pkg-btn">Select</button>
+      </div>
+      <div class="package-card featured">
+        <div class="popular-badge">⭐ Most Popular</div>
+        <div class="pkg-icon">✨</div>
+        <div class="pkg-name">Deluxe Wash</div>
+        <div class="pkg-price">$49 <span>/ visit</span></div>
+        <ul class="pkg-features"><li>Everything in Express</li><li>Interior vacuum</li><li>Dashboard wipe-down</li><li>Tire & wheel shine</li><li>Air freshener</li></ul>
+        <button class="pkg-btn">Select</button>
+      </div>
+      <div class="package-card">
+        <div class="pkg-icon">🏆</div>
+        <div class="pkg-name">Full Detail</div>
+        <div class="pkg-price">$149 <span>/ visit</span></div>
+        <ul class="pkg-features"><li>Everything in Deluxe</li><li>Clay bar treatment</li><li>Interior deep clean</li><li>Wax & polish</li><li>Engine bay clean</li></ul>
+        <button class="pkg-btn">Select</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── How It Works ── -->
+  <section style="background:white;">
+    <div class="section-tag">Process</div>
+    <h2>Simple. Fast. Spotless.</h2>
+    <p class="section-sub">We've streamlined the experience so you can get back on the road looking great.</p>
+    <div class="steps-grid">
+      <div class="step"><div class="step-num">1</div><h3>Drive In</h3><p>No appointment needed for standard washes.</p></div>
+      <div class="step"><div class="step-num">2</div><h3>Choose Package</h3><p>Select at the kiosk or ask our friendly staff.</p></div>
+      <div class="step"><div class="step-num">3</div><h3>Relax</h3><p>Coffee in our lounge while we work — 10–15 min.</p></div>
+      <div class="step"><div class="step-num">4</div><h3>Drive Away</h3><p>Sparkling clean, satisfaction guaranteed.</p></div>
+    </div>
+  </section>
+
+  <!-- ── Reviews ── -->
+  <section style="background:#f8f9fa;">
+    <div class="section-tag">Reviews</div>
+    <h2>What Our Customers Say</h2>
+    <p class="section-sub">Don't just take our word for it.</p>
+    <div class="reviews-grid">
+      <div class="review-card"><div class="stars">★★★★★</div><p class="review-text">"Best car wash in Oakville. The Deluxe package leaves my SUV looking brand new every time!"</p><div class="reviewer"><div class="reviewer-avatar">MK</div><div><div class="reviewer-name">Meera K.</div><div class="reviewer-role">Monthly Member</div></div></div></div>
+      <div class="review-card"><div class="stars">★★★★★</div><p class="review-text">"The Full Detail transformed my 5-year-old car. Looked like it just came off the lot. Worth it!"</p><div class="reviewer"><div class="reviewer-avatar">JL</div><div><div class="reviewer-name">James L.</div><div class="reviewer-role">Regular Customer</div></div></div></div>
+      <div class="review-card"><div class="stars">★★★★★</div><p class="review-text">"Love the eco-friendly products. Fast, efficient, and my car always smells amazing after!"</p><div class="reviewer"><div class="reviewer-avatar">SP</div><div><div class="reviewer-name">Sara P.</div><div class="reviewer-role">Premium Member</div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ── CTA ── -->
+  <section class="cta-section">
+    <div class="section-tag" style="background:rgba(255,255,255,0.15);color:white;">Get Started</div>
+    <h2>Ready for a Spotless Ride?</h2>
+    <p class="section-sub">Join 2,400+ happy customers. First wash is on us for new members.</p>
+    <a href="#" class="btn-primary" style="margin-top:12px;">Claim Free Wash →</a>
+  </section>
+
+  <footer>
+    <p><strong>Wash Oakville</strong> · 123 Lakeshore Rd E, Oakville, ON · (905) 555-0190</p>
+    <p style="margin-top:6px;">© 2025 Wash Oakville. All rights reserved.</p>
+  </footer>
+
+  <!-- ── AI Hint ── -->
+  <div class="ai-hint" id="aiHint">
+    <span class="ai-hint-dot"></span>
+    <span>AI Assistant → click the blue tab on the right edge</span>
+    <button class="ai-hint-close" onclick="this.parentElement.style.display='none'">×</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       CHAT ASSISTANT — STANDALONE (no build needed)
+       ═══════════════════════════════════════════ -->
+  <script>
+  (function() {
+    'use strict';
+
+    /* ── Config ── */
+    const RESPONSES = [
+      "We offer three packages:\n\n**⚡ Express Wash** — $19\nQuick exterior wash, rinse & hand dry.\n\n**✨ Deluxe Wash** — $49\nExpress + interior vacuum, dashboard wipe, tire shine & air freshener.\n\n**🏆 Full Detail** — $149\nComplete interior & exterior, clay bar, wax, polish & engine bay cleaning.",
+      "We're open **Monday–Saturday: 8am–7pm** and **Sunday: 9am–5pm**. Walk-ins are always welcome — no appointment needed for Express or Deluxe washes!",
+      "Yes! Our **monthly membership** starts at just **$29/month** for unlimited Express washes. We also offer Deluxe and Premium tiers. Members save on average **$120/year**.",
+      "Our **Express Wash** takes about 10–15 minutes. The **Deluxe** is usually 20–30 minutes. A **Full Detail** can take 2–3 hours depending on your vehicle — we recommend booking that one in advance.",
+      "Absolutely! We use **100% biodegradable soaps** and our facility runs a **water recycling system** that saves thousands of gallons per day. We're proud to be one of the most eco-friendly car washes in Oakville.",
+      "You can **book online** at our website, call us at **(905) 555-0190**, or simply drive in! For Full Detail, we recommend booking 24 hours ahead to ensure a bay is available.",
+      "We accept **Visa, Mastercard, Amex, cash, and Apple/Google Pay**. Members manage their billing through our online portal.",
+      "New customers get their **first Express Wash free** when they sign up for a membership! It's a great way to experience the Wash Oakville difference at no cost.",
+    ];
+
+    let responseIdx = 0;
+    let messages = [];
+    let isOpen = false;
+    let isTyping = false;
+
+    /* ── Load from localStorage ── */
+    try {
+      const saved = localStorage.getItem('ca_messages_standalone');
+      if (saved) messages = JSON.parse(saved);
+    } catch(e) {}
+
+    if (messages.length === 0) {
+      messages = [{
+        id: 'welcome', role: 'assistant', timestamp: Date.now(),
+        content: "Hi! 👋 I'm the **Wash Oakville** AI assistant. Ask me about packages, pricing, hours, or memberships!"
+      }];
+    }
+
+    function saveMessages() {
+      try { localStorage.setItem('ca_messages_standalone', JSON.stringify(messages)); } catch(e) {}
+    }
+
+    function genId() { return Date.now() + '-' + Math.random().toString(36).slice(2,7); }
+
+    function formatTime(ts) {
+      return new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(ts));
+    }
+
+    /* ── Simple Markdown ── */
+    function renderMarkdown(text) {
+      return text
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g,'<em>$1</em>')
+        .replace(/`(.+?)`/g,'<code>$1</code>')
+        .replace(/\n\n/g,'</p><p>')
+        .replace(/\n/g,'<br/>')
+        .replace(/^(.+)$/,'<p>$1</p>');
+    }
+
+    /* ── DOM: Toggle Button ── */
+    const toggle = document.createElement('button');
+    toggle.className = 'ca-toggle';
+    toggle.setAttribute('aria-label','Open AI Assistant');
+    toggle.innerHTML = '<span style="font-size:20px;">✦</span><span class="ca-toggle-label">AI</span>';
+    toggle.onclick = openPanel;
+    document.body.appendChild(toggle);
+
+    /* ── DOM: Panel ── */
+    const panelWrapper = document.createElement('div');
+    panelWrapper.className = 'ca-panel-wrapper';
+    panelWrapper.style.display = 'none';
+    panelWrapper.innerHTML = `
+      <div class="ca-panel">
+        <div class="ca-header">
+          <div class="ca-header-left">
+            <div class="ca-logo">✦</div>
+            <div>
+              <div class="ca-title">AI Assistant</div>
+              <div class="ca-subtitle">Wash Oakville · Powered by AI</div>
+            </div>
+          </div>
+          <div class="ca-header-actions">
+            <button class="ca-icon-btn" id="ca-clear" title="Clear chat">🗑</button>
+            <button class="ca-icon-btn" id="ca-close" title="Close">✕</button>
+          </div>
+        </div>
+        <div class="ca-messages" id="ca-messages"></div>
+        <div class="ca-input-area">
+          <div class="ca-input-wrap">
+            <textarea class="ca-textarea" id="ca-input" placeholder="Ask about pricing, hours, packages…" rows="1"></textarea>
+            <button class="ca-send-btn" id="ca-send" aria-label="Send">➤</button>
+          </div>
+          <p class="ca-input-hint">Enter to send · Shift+Enter for new line</p>
+        </div>
+      </div>`;
+    document.body.appendChild(panelWrapper);
+
+    const msgList = document.getElementById('ca-messages');
+    const input   = document.getElementById('ca-input');
+    const sendBtn = document.getElementById('ca-send');
+
+    document.getElementById('ca-close').onclick = closePanel;
+    document.getElementById('ca-clear').onclick = clearChat;
+    sendBtn.onclick = handleSend;
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    });
+
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+
+    /* ── Render all messages ── */
+    function renderMessages() {
+      msgList.innerHTML = '';
+      messages.forEach(m => appendBubble(m, false));
+      scrollBottom();
+    }
+
+    function appendBubble(msg, animate = true) {
+      const isUser = msg.role === 'user';
+      const row = document.createElement('div');
+      row.className = 'ca-message-row' + (isUser ? ' ca-user' : '');
+      if (!animate) row.style.animation = 'none';
+
+      const content = isUser
+        ? `<p style="margin:0;">${msg.content.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</p>`
+        : renderMarkdown(msg.content);
+
+      row.innerHTML = `
+        <div class="ca-avatar ${isUser ? 'ca-avatar-user' : 'ca-avatar-bot'}">${isUser ? 'U' : 'AI'}</div>
+        <div class="ca-bubble-wrap">
+          <div class="ca-bubble ${isUser ? 'ca-bubble-user' : 'ca-bubble-bot'}">${content}</div>
+          <div class="ca-bubble-meta">
+            ${!isUser ? `<button class="ca-copy-btn" title="Copy" onclick="navigator.clipboard.writeText(${JSON.stringify(msg.content)}).then(()=>{this.textContent='✓';setTimeout(()=>this.textContent='⎘',1500)})">⎘</button>` : ''}
+            <span class="ca-time">${formatTime(msg.timestamp)}</span>
+          </div>
+        </div>`;
+      msgList.appendChild(row);
+    }
+
+    let typingRow = null;
+
+    function showTyping() {
+      typingRow = document.createElement('div');
+      typingRow.className = 'ca-typing-row';
+      typingRow.innerHTML = `
+        <div class="ca-avatar ca-avatar-bot">AI</div>
+        <div class="ca-typing-bubble">
+          <div class="ca-dot"></div>
+          <div class="ca-dot"></div>
+          <div class="ca-dot"></div>
+        </div>`;
+      msgList.appendChild(typingRow);
+      scrollBottom();
+    }
+
+    function hideTyping() {
+      if (typingRow) { typingRow.remove(); typingRow = null; }
+    }
+
+    function scrollBottom() {
+      setTimeout(() => { msgList.scrollTop = msgList.scrollHeight; }, 30);
+    }
+
+    async function handleSend() {
+      const text = input.value.trim();
+      if (!text || isTyping) return;
+
+      input.value = '';
+      input.style.height = 'auto';
+      isTyping = true;
+      sendBtn.disabled = true;
+
+      const userMsg = { id: genId(), role: 'user', content: text, timestamp: Date.now() };
+      messages.push(userMsg);
+      appendBubble(userMsg);
+      saveMessages();
+      showTyping();
+
+      await new Promise(r => setTimeout(r, 900 + Math.random() * 700));
+
+      const botContent = RESPONSES[responseIdx % RESPONSES.length];
+      responseIdx++;
+
+      hideTyping();
+
+      const botMsg = { id: genId(), role: 'assistant', content: botContent, timestamp: Date.now() };
+      messages.push(botMsg);
+      appendBubble(botMsg);
+      saveMessages();
+
+      isTyping = false;
+      sendBtn.disabled = false;
+      scrollBottom();
+    }
+
+    function clearChat() {
+      messages = [{
+        id: 'welcome', role: 'assistant', timestamp: Date.now(),
+        content: "Hi! 👋 I'm the **Wash Oakville** AI assistant. Ask me about packages, pricing, hours, or memberships!"
+      }];
+      saveMessages();
+      renderMessages();
+    }
+
+    function openPanel() {
+      isOpen = true;
+      panelWrapper.style.display = 'block';
+      panelWrapper.className = 'ca-panel-wrapper ca-panel-enter';
+      toggle.style.display = 'none';
+      renderMessages();
+      setTimeout(() => input.focus(), 400);
+    }
+
+    function closePanel() {
+      isOpen = false;
+      panelWrapper.className = 'ca-panel-wrapper ca-panel-exit';
+      toggle.style.display = 'flex';
+      setTimeout(() => { panelWrapper.style.display = 'none'; }, 300);
+    }
+
+    /* ── Keyboard shortcut ── */
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'A') isOpen ? closePanel() : openPanel();
+    });
+
+  })();
+  </script>
+
+</body>
+</html>
